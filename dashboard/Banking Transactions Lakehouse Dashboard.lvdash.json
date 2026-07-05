@@ -1,0 +1,638 @@
+{
+  "datasets": [
+    {
+      "name": "a1a8f889",
+      "displayName": "banking_kpi_headline",
+      "queryLines": [
+        "SELECT\r\n",
+        "    (SELECT COUNT(*) FROM banking.silver.transactions) AS total_transactions,\r\n",
+        "    (SELECT ROUND(SUM(amount) / 1e9, 2) FROM banking.silver.transactions) AS total_volume_bn,\r\n",
+        "    (SELECT COUNT(*) FROM banking.silver.transactions WHERE is_fraud) AS total_fraud_txns,\r\n",
+        "    (SELECT ROUND(100.0 * COUNT(CASE WHEN is_fraud THEN 1 END) / COUNT(*), 4)\r\n",
+        "     FROM banking.silver.transactions) AS overall_fraud_rate_pct,\r\n",
+        "    (SELECT COUNT(*) FROM banking.silver.customers) AS unique_customers,\r\n",
+        "    (SELECT COUNT(*) FROM banking.gold.high_risk_accounts) AS flagged_risky_accounts"
+      ]
+    },
+    {
+      "name": "06816cfe",
+      "displayName": "banking_daily_volume_by_type",
+      "queryLines": [
+        "SELECT\r\n",
+        "    day_of_month,\r\n",
+        "    transaction_type,\r\n",
+        "    total_volume,\r\n",
+        "    txn_count\r\n",
+        "FROM banking.gold.daily_transaction_summary\r\n",
+        "ORDER BY day_of_month, transaction_type"
+      ]
+    },
+    {
+      "name": "26617e91",
+      "displayName": "banking_fraud_by_type_and_hour",
+      "queryLines": [
+        "SELECT\r\n",
+        "    transaction_type,\r\n",
+        "    hour_of_day,\r\n",
+        "    SUM(txn_count) AS txn_count,\r\n",
+        "    SUM(fraud_count) AS fraud_count,\r\n",
+        "    ROUND(100.0 * SUM(fraud_count) / SUM(txn_count), 3) AS fraud_rate_pct\r\n",
+        "FROM banking.gold.fraud_indicators\r\n",
+        "GROUP BY transaction_type, hour_of_day\r\n",
+        "ORDER BY transaction_type, hour_of_day"
+      ]
+    },
+    {
+      "name": "2adbbff4",
+      "displayName": "banking_customer_segment_distribution",
+      "queryLines": [
+        "SELECT\r\n",
+        "    segment,\r\n",
+        "    COUNT(*) AS customer_count,\r\n",
+        "    ROUND(AVG(total_volume), 2) AS avg_volume_per_customer,\r\n",
+        "    ROUND(SUM(total_volume), 2) AS total_segment_volume\r\n",
+        "FROM banking.gold.customer_segments\r\n",
+        "GROUP BY segment\r\n",
+        "ORDER BY customer_count DESC"
+      ]
+    },
+    {
+      "name": "dc2dad9e",
+      "displayName": "banking_top_risk_accounts:",
+      "queryLines": [
+        "SELECT\r\n",
+        "    sender_account_id,\r\n",
+        "    risk_level,\r\n",
+        "    risk_flags,\r\n",
+        "    fraud_txns,\r\n",
+        "    large_transfers,\r\n",
+        "    distinct_receivers,\r\n",
+        "    ROUND(max_txn_amount, 2) AS max_txn_amount\r\n",
+        "FROM banking.gold.high_risk_accounts\r\n",
+        "ORDER BY risk_flags DESC, max_txn_amount DESC\r\n",
+        "LIMIT 25"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "8bc605e2",
+      "displayName": "Fraud Dashboard",
+      "layout": [
+        {
+          "widget": {
+            "name": "total-transactions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "total_transactions",
+                      "expression": "`total_transactions`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Total Transactions"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_transactions"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "total-volume-rs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "total_volume_bn",
+                      "expression": "`total_volume_bn`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Total Volume (₹B)"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_volume_bn"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "unique-customers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "unique_customers",
+                      "expression": "`unique_customers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Unique Customers"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "unique_customers"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "overall-fraud-rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "overall_fraud_rate_pct",
+                      "expression": "`overall_fraud_rate_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Overall Fraud Rate (%)"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "overall_fraud_rate_pct"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "fraud-detected",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "total_fraud_txns",
+                      "expression": "`total_fraud_txns`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Fraud Detected"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_fraud_txns"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "high-risk-accounts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a1a8f889",
+                  "fields": [
+                    {
+                      "name": "sum(flagged_risky_accounts)",
+                      "expression": "SUM(`flagged_risky_accounts`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "High-Risk Accounts"
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(flagged_risky_accounts)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "daily-transaction-volume-type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "06816cfe",
+                  "fields": [
+                    {
+                      "name": "transaction_type",
+                      "expression": "`transaction_type`"
+                    },
+                    {
+                      "name": "day_of_month",
+                      "expression": "`day_of_month`"
+                    },
+                    {
+                      "name": "total_volume",
+                      "expression": "`total_volume`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Transaction Volume by Type"
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day_of_month",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "total_volume",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "transaction_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "fraud-rate-by-type-hour-of-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "26617e91",
+                  "fields": [
+                    {
+                      "name": "fraud_rate_pct",
+                      "expression": "`fraud_rate_pct`"
+                    },
+                    {
+                      "name": "hour_of_day",
+                      "expression": "`hour_of_day`"
+                    },
+                    {
+                      "name": "transaction_type",
+                      "expression": "`transaction_type`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "showTitle": true,
+                "title": "Fraud Rate by Type × Hour of Day"
+              },
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour_of_day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "transaction_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "fraud_rate_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "customer-segments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "2adbbff4",
+                  "fields": [
+                    {
+                      "name": "customer_count",
+                      "expression": "`customer_count`"
+                    },
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "showTitle": true,
+                "title": "Customer Segments"
+              },
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "customer_count",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top-25-high-risk-accounts-flagged-for-review",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dc2dad9e",
+                  "fields": [
+                    {
+                      "name": "sender_account_id",
+                      "expression": "`sender_account_id`"
+                    },
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    },
+                    {
+                      "name": "risk_flags",
+                      "expression": "`risk_flags`"
+                    },
+                    {
+                      "name": "fraud_txns",
+                      "expression": "`fraud_txns`"
+                    },
+                    {
+                      "name": "large_transfers",
+                      "expression": "`large_transfers`"
+                    },
+                    {
+                      "name": "distinct_receivers",
+                      "expression": "`distinct_receivers`"
+                    },
+                    {
+                      "name": "max_txn_amount",
+                      "expression": "`max_txn_amount`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Top 25 High-Risk Accounts Flagged for Review"
+              },
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "sender_account_id"
+                  },
+                  {
+                    "fieldName": "risk_level"
+                  },
+                  {
+                    "fieldName": "risk_flags"
+                  },
+                  {
+                    "fieldName": "fraud_txns"
+                  },
+                  {
+                    "fieldName": "large_transfers"
+                  },
+                  {
+                    "fieldName": "distinct_receivers"
+                  },
+                  {
+                    "fieldName": "max_txn_amount"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "db74c4de",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Banking Transactions Lakehouse Dashboard\n",
+                "\n",
+                "End-to-end pipeline: raw CSV → Bronze → Silver → Gold on Databricks Unity Catalog.<br>Data: 250K PaySim mobile money transactions | 219 fraud cases | 365K unique customers.<br>Insights below include fraud pattern detection, RFM customer segmentation, and rule-based risk scoring."
+              ],
+              "verticalAlign": "VERTICAL_ALIGN_CENTER"
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
